@@ -32,10 +32,10 @@ rule read_annotate__gene_catalogue__map:
         forwards=PRE_BOWTIE2 / "decontaminated_reads" / "{sample_id}.{library_id}_1.fq.gz",
         reverses=PRE_BOWTIE2 / "decontaminated_reads" / "{sample_id}.{library_id}_2.fq.gz",
         catalogue=gc_file("catalogue", "NR95.ffn"),
-        index=gc_file("catalogue", "NR95.ffn.bwt"),
+        bwt=gc_file("catalogue", "NR95.ffn.bwt"),
     output:
         rel=GENE_CATALOGUE / "{gc_db}" / "{sample_id}.{library_id}.msamtools_rel.tsv.gz",
-        count=GENE_CATALOGUE / "{gc_db}" / "{sample_id}.{library_id}.msamtools_count.tsv.gz",
+        counts=GENE_CATALOGUE / "{gc_db}" / "{sample_id}.{library_id}.msamtools_count.tsv.gz",
     log:
         GENE_CATALOGUE / "{gc_db}" / "{sample_id}.{library_id}.map.log",
     container:
@@ -77,7 +77,7 @@ rule read_annotate__gene_catalogue__map:
             2>> {log}.{resources.attempt}
         # raw counts: '--unit ab' alone is still divided by the gene length, --nolen is needed
         msamtools profile --multi prop --unit ab --nolen --label {wildcards.sample_id}.{wildcards.library_id} \
-            -o {output.count} \
+            -o {output.counts} \
             $BAM_FILTERED \
             2>> {log}.{resources.attempt}
         rm $BAM_FILTERED
@@ -107,7 +107,7 @@ rule read_annotate__gene_catalogue__sample_tables:
     with symbol and definition, genes behind each KO, read statistics"""
     input:
         rel=GENE_CATALOGUE / "{gc_db}" / "{sample_id}.{library_id}.msamtools_rel.tsv.gz",
-        count=GENE_CATALOGUE / "{gc_db}" / "{sample_id}.{library_id}.msamtools_count.tsv.gz",
+        counts=GENE_CATALOGUE / "{gc_db}" / "{sample_id}.{library_id}.msamtools_count.tsv.gz",
         n_inserts=GENE_CATALOGUE / "read_count" / "{sample_id}.{library_id}.n_inserts.txt",
         kofam=gc_file("kofam", "kofam.tsv"),
         ko_list=gc_file("kofam", "ko_list.tsv"),
@@ -132,7 +132,7 @@ rule read_annotate__gene_catalogue__sample_tables:
         """
         python {params.folder}/workflow/scripts/gene_catalogue_sample_tables.py \
             --rel {input.rel} \
-            --count {input.count} \
+            --count {input.counts} \
             --kofam {input.kofam} \
             --ko-list {input.ko_list} \
             --kegg-list "{input.kegg_list}" \
@@ -160,7 +160,7 @@ rule read_annotate__gene_catalogue__project_tables:
         kegg_list=gc_kegg_list,
     output:
         tpm=GENE_CATALOGUE / "{gc_db}" / "final" / "merged_ko_tpm.tsv",
-        count=GENE_CATALOGUE / "{gc_db}" / "final" / "merged_ko_count.tsv",
+        ko_counts=GENE_CATALOGUE / "{gc_db}" / "final" / "merged_ko_count.tsv",
         stats=GENE_CATALOGUE / "{gc_db}" / "final" / "read_stats.tsv",
         annotation=GENE_CATALOGUE / "{gc_db}" / "final" / "gene_annotation.tsv.gz",
         readme=GENE_CATALOGUE / "{gc_db}" / "final" / "README.txt",
