@@ -82,3 +82,55 @@ def get_final_forward_from_pre(wildcards):
 def get_final_reverse_from_pre(wildcards):
     """Get the last host reverse file or the result from FASTP"""
     return _get_final_file_from_pre(wildcards, end="reverse")
+
+
+# Reference databases of sylph and gene_catalogue (features.yaml > databases).
+# Given as {name: path} like kraken2; results go to <tool>/<name>/. A single path (old
+# configs) is accepted, named after the file. A path ending in .syldb is a plain sylph
+# database (profile only); any other path is a database folder ("bundle": genomes.tsv,
+# sylph/, catalogue/, kofam/; format in docs/07-Reference-databases.md).
+def _db_dict(key, strip_suffix=""):
+    value = features["databases"].get(key)
+    if not value:
+        return {}
+    if not isinstance(value, dict):
+        name = Path(str(value)).name
+        if strip_suffix and name.endswith(strip_suffix):
+            name = name[: -len(strip_suffix)]
+        value = {name: value}
+    dbs = {}
+    for name, path in value.items():
+        name = str(name)
+        if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
+            raise ValueError(f"databases > {key} > '{name}': only letters, digits, '.', '_' and '-' allowed")
+        if not path:
+            raise ValueError(f"databases > {key} > '{name}': no path given")
+        if key == "gene_catalogue" and name == "read_count":
+            raise ValueError("databases > gene_catalogue: 'read_count' is a reserved name")
+        dbs[name] = str(path).rstrip("/")
+    return dbs
+
+
+SYLPH_DBS = _db_dict("sylph", ".syldb")
+GENE_CATALOGUE_DBS = _db_dict("gene_catalogue")
+
+
+def is_db_bundle(path):
+    """A database folder (bundle), as opposed to a plain .syldb file."""
+    return not str(path).endswith(".syldb")
+
+
+def bundle_file(path, *parts):
+    return str(Path(path).joinpath(*parts))
+
+
+def sylph_database(wildcards):
+    """The .syldb file of a sylph database: the file itself, or the single
+    sylph/*.syldb of a database folder."""
+    path = SYLPH_DBS[wildcards.sylph_db]
+    if not is_db_bundle(path):
+        return path
+    found = sorted(Path(path, "sylph").glob("*.syldb"))
+    if len(found) != 1:
+        raise ValueError(f"{path}/sylph/ must hold exactly one .syldb file, found {len(found)}")
+    return str(found[0])

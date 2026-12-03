@@ -9,6 +9,7 @@ hosts:  # Add more in case of multi-host, remove entries in case of environmenta
   wheat: resources/reference/Triticum_aestivum.IWGSC.dna_rm.toplevel.fa.gz
   maize: resources/reference/Zea_mays.Zm-B73-REFERENCE-NAM-5.0.dna.toplevel.fa.gz
   
+
 magscot:
   pfam_hmm: resources/MAGScoT/hmm/gtdbtk_rel207_Pfam-A.hmm.gz
   tigr_hmm: resources/MAGScoT/hmm/gtdbtk_rel207_tigrfam.hmm.gz
@@ -44,13 +45,18 @@ databases:
     phylophlan: resources/databases/phylophlan/phylophlan
   singlem: resources/databases/singlem/S4.3.0.GTDB_r220.metapackage_20240523.smpkg.zb
 
-  # sylph: resources/databases/sylph/gtdb-r220-c200-dbv1.syldb
-  # sylph: resources/databases/creation_of_customRumenDB_2026_05_26/Sylph/rumen_db_2026_05_26.syldb.syldb
-  sylph: resources/databases/creation_of_customRumenDB_2026_07_29/2.Sylph/rumen_db_2026_07_30.syldb
-  # sylph: resources/databases/creation_of_customRumenDB_2026_08_10/2.Sylph/rumen_db_2026_08_10.syldb
+  # sylph and gene_catalogue: {name: path}, one result folder per database
+  # (results/read_annotate/sylph/<name>/, results/read_annotate/gene_catalogue/<name>/).
+  # sylph: a .syldb file (profile only) or a database folder (profile + taxonomy of its genomes.tsv).
+  # A single path (old configs, 'sylph: x.syldb') still works: named after the file, profile only.
+  # gene_catalogue: a database folder (catalogue/, kofam/, genomes.tsv); kofam/kegg_list_ko.tsv
+  # (KO symbols) is optional.
+  sylph:
+    ruminant_db_2026_12: resources/databases/ruminant_db_2026_12
+    # ruminant_db_2026_12_gtdbsel: resources/databases/ruminant_db_2026_12_gtdbsel
+    # gtdb-r220-c200-dbv1: resources/databases/sylph/gtdb-r220-c200-dbv1.syldb
 
   virify: resources/databases/virify
-  kofam_rumen_fna: resources/databases/creation_of_customRumenDB_2026_07_29/2.build_gene_catalogue/gene_catalogue_output/NR_95_final.ffn
-  kofam_rumen_annotation: resources/databases/creation_of_customRumenDB_2026_07_29/3.kegg_annot_workflow/gene_catalogue_output/NR_95_final.2026_07.kofamscan.tsv
-  # kofam_rumen_fna: resources/databases/creation_of_customRumenDB_2026_08_10/2.build_gene_catalogue/gene_catalogue_output/NR_95_final.ffn
-  # kofam_rumen_annotation: resources/databases/creation_of_customRumenDB_2026_08_10/3.kegg_annot_workflow/gene_catalogue_output/NR_95_final.2026_07.kofamscan.tsv
+  gene_catalogue:
+    ruminant_db_2026_12: resources/databases/ruminant_db_2026_12
+    # ruminant_db_2026_12_gtdbsel: resources/databases/ruminant_db_2026_12_gtdbsel

@@ -1,83 +1,73 @@
-rule read_annotate__sylph_profile:
+# workflow/rules/read_annotate/sylph.smk
+# One output folder per database: results/read_annotate/sylph/<db>/ (features.yaml > databases > sylph).
+# Plain .syldb database: profile only. Database folder (bundle): profile + taxonomy from its genomes.tsv.
+
+rule read_annotate__sylph__profile:
     """Run Sylph profiler"""
     input:
         forwards=PRE_BOWTIE2 / "decontaminated_reads" / "{sample_id}.{library_id}_1.fq.gz",
         reverses=PRE_BOWTIE2 / "decontaminated_reads" / "{sample_id}.{library_id}_2.fq.gz",
-        db=features["databases"]["sylph"],
+        db=sylph_database,
     output:
-        PRE_SYLPH / "{sample_id}.{library_id}.profiling.tsv",
+        PRE_SYLPH / "{sylph_db}" / "{sample_id}.{library_id}.profiling.tsv",
     log:
-        PRE_SYLPH / "{sample_id}.{library_id}.profiling_report.log",
+        PRE_SYLPH / "{sylph_db}" / "{sample_id}.{library_id}.profiling_report.log",
+    wildcard_constraints:
+        sylph_db="[^/]+",
     container:
         docker["sylph"]
-    threads: esc("cpus", "read_annotate__sylph_profile")
+    threads: esc("cpus", "read_annotate__sylph__profile")
     resources:
-        runtime=esc("runtime", "read_annotate__sylph_profile"),
-        mem_mb=esc("mem_mb", "read_annotate__sylph_profile"),
-        cpus_per_task=esc("cpus", "read_annotate__sylph_profile"),
-        partition=esc("partition", "read_annotate__sylph_profile"),
-        #gres=lambda wc, attempt: f"{get_resources(wc, attempt, 'read_annotate__sylph_profile')['nvme']}",
-        gres=lambda wc, attempt: f"{get_resources(wc, attempt, 'read_annotate__sylph_profile')['nvme']}",
+        runtime=esc("runtime", "read_annotate__sylph__profile"),
+        mem_mb=esc("mem_mb", "read_annotate__sylph__profile"),
+        cpus_per_task=esc("cpus", "read_annotate__sylph__profile"),
+        partition=esc("partition", "read_annotate__sylph__profile"),
+        gres=lambda wc, attempt: f"{get_resources(wc, attempt, 'read_annotate__sylph__profile')['nvme']}",
         attempt=get_attempt,
-    retries: len(get_escalation_order("read_annotate__sylph_profile"))
+    retries: len(get_escalation_order("read_annotate__sylph__profile"))
     shell:
         """
-        
         echo "Starting Sylph rule attempt {resources.attempt}" > {log}.{resources.attempt}
-        
-        # Below this line is a dev part for testing the resubmission and escalation 
-        # if [ {resources.attempt} -le 2 ]; then
-        #    echo "Failing intentionally on attempt {resources.attempt}" >> {log}.{resources.attempt}
-        #    ls --nonexistentflag
-        #fi
-        
-        sylph profile {input.db} -1 {input.forwards} -2 {input.reverses} -t {threads} > {output} 2>> {log}.{resources.attempt}
-        
+
+        sylph profile {input.db} -1 {input.forwards} -2 {input.reverses} -t {threads} \
+            > {output} 2>> {log}.{resources.attempt}
+
         mv {log}.{resources.attempt} {log}
         """
 
-SYLPH_IS_RUMEN_CUSTOM = "rumen_db" in str(features["databases"]["sylph"])
+
+rule read_annotate__sylph__taxonomy:
+    """Adds the taxonomy of the database folder (genomes.tsv) to a Sylph profile"""
+    input:
+        profiling=PRE_SYLPH / "{sylph_db}" / "{sample_id}.{library_id}.profiling.tsv",
+        genomes=lambda wc: bundle_file(SYLPH_DBS[wc.sylph_db], "genomes.tsv"),
+    output:
+        PRE_SYLPH / "{sylph_db}" / "{sample_id}.{library_id}.profiling_with_taxonomy.tsv",
+    log:
+        PRE_SYLPH / "{sylph_db}" / "{sample_id}.{library_id}.taxonomy.log",
+    wildcard_constraints:
+        sylph_db="[^/]+",
+    params:
+        folder=config["pipeline_folder"],
+    shell:
+        """
+        python {params.folder}/workflow/scripts/sylph_add_taxonomy.py \
+            --sylph {input.profiling} \
+            --genomes {input.genomes} \
+            --output {output} \
+            > {log} 2>&1
+        """
+
 
 rule read_annotate__sylph:
-    """Run Sylph"""
+    """Run Sylph on every database (with taxonomy for the database folders)"""
     input:
         [
-            (
-                PRE_SYLPH / f"{sample_id}.{library_id}.profiling_with_taxonomy.tsv"
-                if SYLPH_IS_RUMEN_CUSTOM else
-                PRE_SYLPH / f"{sample_id}.{library_id}.profiling.tsv"
+            PRE_SYLPH / db / (
+                f"{sample_id}.{library_id}.profiling_with_taxonomy.tsv"
+                if is_db_bundle(path) else
+                f"{sample_id}.{library_id}.profiling.tsv"
             )
+            for db, path in SYLPH_DBS.items()
             for sample_id, library_id in SAMPLE_LIBRARY
-        ]
-
-
-#Rule: Add Rumen Taxonomy to Sylph Results
-if SYLPH_IS_RUMEN_CUSTOM:
-
-    rule read_annotate__sylph_add_taxonomy:
-        """Ajoute la taxonomie rumen custom aux résultats Sylph (un fichier par sample)"""
-        input:
-            profiling=PRE_SYLPH / "{sample_id}.{library_id}.profiling.tsv",
-        output:
-            PRE_SYLPH / "{sample_id}.{library_id}.profiling_with_taxonomy.tsv",
-        log:
-            PRE_SYLPH / "{sample_id}.{library_id}.add_taxonomy.log",
-        params:
-            taxo_dir=str(Path(features["databases"]["sylph"]).parent.parent / "DB" / "gtdb_r232_taxonomy"),
-            folder=config["pipeline_folder"],
-        shell:
-            """
-            python {params.folder}/workflow/scripts/sylph_add_taxonomy.py \
-                --sylph {input.profiling} \
-                --taxo-dir {params.taxo_dir} \
-                --output {output} \
-                > {log} 2>&1
-            """
-
-    rule read_annotate__sylph_taxonomy:
-        """Collect all Sylph taxonomy-annotated profiles"""
-        input:
-            [
-                PRE_SYLPH / f"{sample_id}.{library_id}.profiling_with_taxonomy.tsv"
-                for sample_id, library_id in SAMPLE_LIBRARY
-            ]
+        ],

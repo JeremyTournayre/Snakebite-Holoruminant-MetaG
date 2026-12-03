@@ -95,8 +95,8 @@ read_annotate__singlem__condense: small
 read_annotate__singlem__microbial_fraction: small
 read_annotate__singlem__pipe: medium
 read_annotate__singlem__aggregate_microbial_fraction: small
-read_annotate__sylph_profile: medium
-read_annotate__kofam_rumen_count: medium
+read_annotate__sylph__profile: medium
+read_annotate__gene_catalogue__map: medium
 
 reference__hosts__recompress: small
 

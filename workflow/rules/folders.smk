@@ -28,8 +28,8 @@ PRE_COVERM = READ_ANNOT / "coverm/"
 KRAKEN2 = READ_ANNOT / "kraken2/"
 KRONA = READ_ANNOT / "krona/"
 DIAMOND = READ_ANNOT / "diamond/"
-PRE_SYLPH = READ_ANNOT / "sylph/"
-PRE_KOFAM_RUMEN = READ_ANNOT / "kofam_rumen/"
+PRE_SYLPH = READ_ANNOT / "sylph/"                # one sub-folder per database: sylph/<db>/
+GENE_CATALOGUE = READ_ANNOT / "gene_catalogue/"  # one sub-folder per database: gene_catalogue/<db>/
 NCYC = READ_ANNOT / "ncyc"
 
 # assemble

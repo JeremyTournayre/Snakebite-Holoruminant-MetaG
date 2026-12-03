@@ -4,3 +4,4 @@
 .Ruserdata
 old
 create_new_project.sh
+__pycache__/
