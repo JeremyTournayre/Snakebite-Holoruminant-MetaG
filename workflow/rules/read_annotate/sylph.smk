@@ -3,7 +3,15 @@
 # Plain .syldb database: profile only. Database folder (bundle): profile + taxonomy from its genomes.tsv.
 
 rule read_annotate__sylph__profile:
-    """Run Sylph profiler"""
+    """Run Sylph profiler.
+
+    -u (--estimate-unknown): sylph also estimates the share of reads that no database genome explains.
+    Sequence_abundance is then a share of ALL reads (it sums to 100 - unknown %), instead of being
+    scaled to 100 % of the classified reads; dividing by its sum gives back the scaled values.
+    Tested on 2 samples (sylph 0.8.1, 2026-12-03): same genomes, same Adjusted_ANI and Taxonomic_abundance,
+    renormalized Sequence_abundance equal within 0.0002; run time about the same.
+    Profiles made with and without -u are not on the same scale: renormalize before comparing them.
+    """
     input:
         forwards=PRE_BOWTIE2 / "decontaminated_reads" / "{sample_id}.{library_id}_1.fq.gz",
         reverses=PRE_BOWTIE2 / "decontaminated_reads" / "{sample_id}.{library_id}_2.fq.gz",
@@ -29,7 +37,7 @@ rule read_annotate__sylph__profile:
         """
         echo "Starting Sylph rule attempt {resources.attempt}" > {log}.{resources.attempt}
 
-        sylph profile {input.db} -1 {input.forwards} -2 {input.reverses} -t {threads} \
+        sylph profile -u {input.db} -1 {input.forwards} -2 {input.reverses} -t {threads} \
             > {output} 2>> {log}.{resources.attempt}
 
         mv {log}.{resources.attempt} {log}

@@ -246,8 +246,12 @@ def main():
     print(f"[gene_catalogue_sample_tables] {a.sample}: {n_genes} genes, {n_detected} detected, "
           f"{n_detected_ko} with KO, {len(ko_tpm)} KO; "
           f"sum count={tot_count:.3f} (Effective inserts {effective})")
-    if abs(tot_count - effective) > 0.5:
-        sys.exit(f"Sum of counts {tot_count} differs from Effective inserts {effective}")
+    # every effective insert is counted once (whole or shared): the sum must give it back,
+    # up to the rounding of the fractional counts printed by msamtools
+    tolerance = max(0.5, 1e-6 * effective)
+    if abs(tot_count - effective) > tolerance:
+        sys.exit(f"Sum of counts {tot_count} differs from Effective inserts {effective} "
+                 f"(tolerance {tolerance:g})")
 
 
 if __name__ == "__main__":

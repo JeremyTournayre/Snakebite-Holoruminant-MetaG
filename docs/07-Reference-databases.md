@@ -28,7 +28,7 @@ All tables are tab-separated, **with a header line**, column names as below
 | `catalogue/genes.tsv` | `gene_id`, `genome_id`, `length`: one line per gene, **in the exact order of NR95.ffn** |
 | `kofam/kofam.tsv` | `index`, `gene_name`, `KO`, `thrshld`, `score`, `E-value`: KofamScan hits above threshold; `index` = 1-based position of the gene in NR95.ffn; **sorted by index**; one line per gene x KO (all KO of a gene are kept) |
 | `kofam/ko_list.tsv` | KofamScan `ko_list` of the profiles used (header, KO definition in column 12) |
-| `kofam/kegg_list_ko.tsv` | optional, KEGG REST `list/ko` (`ko:K00001<TAB>symbols; definition`, no header) for the KO symbols |
+| `kofam/kegg_list_ko.tsv` | KEGG REST `list/ko` (`ko:K00001<TAB>symbols; definition`, no header) for the KO symbols; provided in the database folders, but optional for the pipeline (without it the `symbol` columns stay empty) |
 
 Column meanings in `genomes.tsv`:
 
@@ -36,8 +36,24 @@ Column meanings in `genomes.tsv`:
 - `file`: exact file name (no folder) of the genome as reported by Sylph (`Genome_file`). This is
   the only key used to join Sylph results with the genomes: every genome of the `.syldb` must be listed.
 - `domain`: `prokaryote` or `eukaryote`.
-- `taxonomy`: `d__...;p__...;c__...;o__...;f__...;g__...;s__...` (empty levels allowed);
-  `Unclassified` or an empty value when unknown.
+- `taxonomy`: `d__...;p__...;c__...;o__...;f__...;g__...;s__...`, never empty nor `NA`. Empty
+  levels are kept (`;s__`); a genome classified only to its domain has e.g. `d__Bacteria` with
+  empty lower levels; `Unclassified` when even the domain is unknown.
 
-The pipeline checks the order of the genes (msamtools profiles, `genes.tsv` and `kofam.tsv` must
-name the same gene at the same index) and stops on any mismatch.
+Checks done by the pipeline:
+
+- stops if a genome of the Sylph results is not in `genomes.tsv`, or if `genome_id` or `file` is duplicated;
+- stops if the two msamtools profiles of a sample (relative and counts) do not list the same genes
+  in the same order, or if a `kofam.tsv` line does not name the catalogue gene at its `index`
+  (every annotated gene is checked against the msamtools profiles, i.e. the order of NR95.ffn);
+- stops if a detected gene is absent from `catalogue/genes.tsv` or listed twice there, or if its
+  `kofam.tsv` gene name differs (only the detected genes are checked against `genes.tsv`);
+- warns (does not stop) if `domain` does not match the domain of the taxonomy (a `eukaryote`
+  not `d__Eukaryota`, a `prokaryote` neither `d__Bacteria` nor `d__Archaea`).
+
+## Sylph profiles
+
+`sylph profile` is run with `-u` (`--estimate-unknown`): `Sequence_abundance` is the share of
+ALL the reads (it sums to 100 minus the share of reads explained by no database genome), not of
+the classified reads only. Profiles made without `-u` (before 2026-12) are not on the same scale:
+divide `Sequence_abundance` by its sum per sample before comparing them.

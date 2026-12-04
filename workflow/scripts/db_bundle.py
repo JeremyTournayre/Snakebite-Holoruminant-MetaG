@@ -40,7 +40,30 @@ def read_genomes(path):
                 sys.exit(f"{path}: duplicated {col} '{r[col]}'")
             seen.add(r[col])
     print(f"[db_bundle] {path}: {len(rows)} genomes")
+    check_domains(rows, path)
     return rows
+
+
+# genome type (genomes.tsv 'domain') -> taxonomic domains (d__) consistent with it
+EXPECTED_DOMAINS = {"prokaryote": ("Bacteria", "Archaea"), "eukaryote": ("Eukaryota",)}
+
+
+def check_domains(rows, path):
+    """Warns (does not stop) when the genome type does not match the domain of the
+    taxonomy, e.g. a eukaryote classified d__Archaea by GTDB-Tk. Genomes without a
+    taxonomic domain (unclassified) are not checked."""
+    bad = []
+    for r in rows:
+        tax_domain = taxonomy_levels(r["taxonomy"])["domain"]
+        expected = EXPECTED_DOMAINS.get(r["domain"])
+        if expected is None:
+            bad.append(f"{r['genome_id']} (type '{r['domain']}': expected prokaryote or eukaryote)")
+        elif tax_domain and tax_domain not in expected:
+            bad.append(f"{r['genome_id']} ({r['domain']} but d__{tax_domain})")
+    if bad:
+        print(f"[db_bundle] WARNING {path}: {len(bad)} genomes whose type does not match the "
+              f"taxonomy domain (check the database): " + "; ".join(bad[:5])
+              + (" ..." if len(bad) > 5 else ""), file=sys.stderr)
 
 
 def taxonomy_levels(taxonomy):
