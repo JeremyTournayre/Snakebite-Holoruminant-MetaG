@@ -193,7 +193,9 @@ debug("Adjusting retries based on escalation configuration...")
 for r in workflow.rules:
     try:
         esc_list = get_escalation_order(r.name)
-        r.restart_times = max(len(esc_list) - 1, 0) if esc_list else 0
-        debug(f"Rule '{r.name}': retries set to {r.restart_times}")
+        n_retries = max(len(esc_list) - 1, 0) if esc_list else 0
+        r.restart_times = n_retries
+        # do not read r.restart_times here: its getter needs settings that are not set yet while parsing
+        debug(f"Rule '{r.name}': retries set to {n_retries}")
     except Exception as e:
         debug(f"Rule '{r.name}': could not determine escalation ({e}); leaving retries unchanged")
