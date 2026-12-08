@@ -182,7 +182,10 @@ rule all:
 
 
 # ------------------------------------------------------------------------------
-# Disable retries for rules without real escalation
+# Retries = number of escalation levels - 1: a failed job is retried only with the
+# next resource set, never with the same one (rule without escalation: no retry).
+# Snakemake stores the retries of a rule in `restart_times` (the `retries:` directive
+# of the rules sets it too, and it takes precedence over --retries on the command line).
 # ------------------------------------------------------------------------------
 
 debug("Adjusting retries based on escalation configuration...")
@@ -190,13 +193,7 @@ debug("Adjusting retries based on escalation configuration...")
 for r in workflow.rules:
     try:
         esc_list = get_escalation_order(r.name)
-
-        if esc_list is None or len(esc_list) <= 1:
-            r.retries = 0
-            debug(f"Rule '{r.name}': retries disabled (no escalation)")
-        else:
-            r.retries = len(esc_list)
-            debug(f"Rule '{r.name}': retries set to {r.retries}")
-
+        r.restart_times = max(len(esc_list) - 1, 0) if esc_list else 0
+        debug(f"Rule '{r.name}': retries set to {r.restart_times}")
     except Exception as e:
         debug(f"Rule '{r.name}': could not determine escalation ({e}); leaving retries unchanged")
