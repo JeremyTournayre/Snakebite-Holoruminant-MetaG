@@ -28,6 +28,8 @@ Guide for running the pipeline: [Usage](https://github.com/fischuu/Pipeline-Holo
 
 Information for additional tools: [Extra](https://github.com/fischuu/Pipeline-Holoruminant-Meta/blob/main/docs/05-Extra.md)
 
+Reference database folders for sylph and the gene catalogue: [Reference databases](docs/07-Reference-databases.md)
+
 For troubleshooting, please visit the collection of most common errors: [Troubleshooting](https://github.com/fischuu/Pipeline-Holoruminant-Meta/blob/main/docs/10-Troubleshooting.md)
 
 

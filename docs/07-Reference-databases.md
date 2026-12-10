@@ -30,6 +30,17 @@ All tables are tab-separated, **with a header line**, column names as below
 | `kofam/ko_list.tsv` | KofamScan `ko_list` of the profiles used (header, KO definition in column 12) |
 | `kofam/kegg_list_ko.tsv` | KEGG REST `list/ko` (`ko:K00001<TAB>symbols; definition`, no header) for the KO symbols; provided in the database folders, but optional for the pipeline (without it the `symbol` columns stay empty) |
 
+Other files of the folder (README, MANIFEST, SOURCES, `catalogue/gene_names.tsv`...) are ignored.
+
+Size limits of the gene catalogue:
+
+- memory: bwa loads the whole index (about the size of the `.bwt` + `.sa` + `.pac` files,
+  ~80-90 GB for ~45 million genes): give `read_annotate__gene_catalogue__map` a resource set
+  with enough memory in `config/escalation.yaml`;
+- BAM header: one `@SQ` line per gene, limited to 2^32 bytes by samtools
+  (~ number of genes x (mean `gene_id` length + 15)); beyond, every map job stops with
+  `Header too long for BAM format`. Use short `gene_id` (e.g. `g00000001`) for big catalogues.
+
 Column meanings in `genomes.tsv`:
 
 - `genome_id`: genome name, used in `catalogue/genes.tsv` and in the result tables (`Genome_name`, `genome`).

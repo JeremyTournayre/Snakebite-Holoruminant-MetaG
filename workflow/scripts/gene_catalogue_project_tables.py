@@ -138,15 +138,14 @@ README = """Gene catalogue read annotation (database: {database}) - description 
 ================================================================================
 
 Reads (decontaminated, paired) are mapped with bwa mem on the gene catalogue of the
-database (catalogue/NR95.ffn: non-redundant genes, 95 % identity, of the genomes of the
+database (catalogue/NR95.ffn: non-redundant gene catalogue of the genomes of the
 database), filtered with msamtools (alignment >= 80 bp, identity >= 95 %, >= 80 % of the
 read aligned; BAM kept in bwa output order, as msamtools requires) and profiled with
 msamtools profile (--multi prop). bwa keeps the best alignment of each read; an insert
 whose two reads land on different genes is shared between them (fractional counts).
 Genes are annotated with KofamScan (KEGG KO). Each catalogue gene belongs to one
-genome of the database (the genome of the representative gene of its cluster), whose
-taxonomy is given by the database (GTDB-Tk r232 for prokaryotes, source taxonomy for
-eukaryotes).
+genome of the database (catalogue/genes.tsv), whose taxonomy is given by the database
+(genomes.tsv; see the README of the database for its sources).
 
 Values
 ------

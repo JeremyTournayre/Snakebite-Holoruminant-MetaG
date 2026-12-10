@@ -57,7 +57,11 @@ rule read_annotate__gene_catalogue__map:
         PREFIX=${{OUT_REL%.msamtools_rel.tsv.gz}}
         BAM_BWA=$PREFIX.tmp.bwaorder.bam
         BAM_FILTERED=$PREFIX.tmp.filtered.bam
+        # temporary BAMs (several GB) removed also when a command fails
+        trap 'rm -f "$BAM_BWA" "$BAM_FILTERED"' EXIT
 
+        # BAM header = one @SQ line per catalogue gene, limited to 2^32 bytes by samtools
+        # (~ number of genes x (mean gene_id length + 15)): use short gene_id for big catalogues.
         # The BAM must stay in bwa output order (all alignments of an insert together):
         # msamtools filter/profile require it, a coordinate-sorted BAM inflates the insert
         # counts (+55 % in the 2026-12-02 test). -z 80 = value of the msamtools documentation.
